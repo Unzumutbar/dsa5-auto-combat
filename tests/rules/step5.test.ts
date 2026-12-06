@@ -17,7 +17,7 @@ describe("combat maneuvers in plans", () => {
     const plan = planTurn(snapshot([self, foe]), "A", {graph: new FakeSquareGrid({map: ["AB"]})});
     const attacks = plan.actions.filter(a => a.type === "meleeAttack") as Extract<(typeof plan.actions)[number], {type: "meleeAttack"}>[];
     expect(attacks).toHaveLength(2);
-    expect(attacks[0]!.maneuver).toMatchObject({step: 2});
+    expect(attacks[0]!.maneuvers?.[0]).toMatchObject({step: 2});
     expect(attacks[0]!.odds!.hitChance).toBeCloseTo(0.6 * 0.6, 3);
     expect(attacks[1]!.odds!.hitChance).toBeGreaterThan(attacks[0]!.odds!.hitChance);
     expect(attacks[0]!.odds!.expectedDamage).toBeCloseTo(0.36 * (7.5 + 4), 1);

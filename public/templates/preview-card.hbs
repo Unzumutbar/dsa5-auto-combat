@@ -24,6 +24,22 @@
       {{#each actions}}<li>{{text}}{{#if odds}} <span class="dac-odds" title="≈">{{odds}}</span>{{/if}}{{#if removable}} <a class="dac-remove" data-dac-remove="{{index}}" title="{{@root.labels.remove}}"><i class="fa-solid fa-xmark"></i></a>{{/if}}</li>{{/each}}
     </ol>
     {{/if}}
+    {{#if maneuverRow}}
+    <div class="dac-maneuver-row" title="{{maneuverRow.weapon}}">
+      <label><i class="fa-solid fa-hand-fist"></i> {{labels.maneuverBasic}}
+        <select data-dac-maneuver="basic">
+          {{#each maneuverRow.basic}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{#if maneuverRow.special}}
+      <label><i class="fa-solid fa-star"></i> {{labels.maneuverSpecial}}
+        <select data-dac-maneuver="special">
+          {{#each maneuverRow.special}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{/if}}
+    </div>
+    {{/if}}
     {{#if adjust}}
     <details class="dac-adjust" {{#if adjusted}}open{{/if}}>
       <summary>{{labels.adjust}}</summary>

@@ -195,7 +195,9 @@
         "spell": "SL-Vorgabe: Zauber {spell}",
         "noSpell": "SL-Vorgabe: kein Zauber",
         "noMove": "SL-Vorgabe: keine Bewegung",
-        "unmet": "Eine SL-Vorgabe konnte nicht umgesetzt werden (Waffe/Zauber nicht einsetzbar)"
+        "unmet": "Eine SL-Vorgabe konnte nicht umgesetzt werden (Waffe/Zauber nicht einsetzbar)",
+        "maneuver": "SL-Vorgabe: Manöver {name} {step}",
+        "maneuverUnmet": "Manöver {name} ist mit {weapon} nicht einsetzbar"
       },
       "Switch": {
         "action": "Waffenwechsel zu {weapon} kostet eine Aktion",
@@ -239,7 +241,8 @@
         "action": "1 Aktion",
         "free": "frei, Schnellziehen"
       },
-      "surrender": "Ergibt sich ({reason})"
+      "surrender": "Ergibt sich ({reason})",
+      "rangedAttackManeuver": "Fernkampfangriff mit {weapon} auf {target} ({band}) – {maneuver}"
     },
     "Card": {
       "Round": "Runde {round}",
@@ -278,6 +281,13 @@
         "Reset": "Zurücksetzen",
         "Remove": "Aktion entfernen",
         "Stowed": "verstaut"
+      },
+      "Maneuver": {
+        "Basic": "Basismanöver",
+        "Special": "Spezialmanöver",
+        "Auto": "automatisch",
+        "AutoWith": "automatisch ({maneuver})",
+        "None": "keines"
       }
     },
     "Result": {
@@ -296,7 +306,8 @@
         "targetNotAdjacent": "Ziel nicht (mehr) angrenzend",
         "moveBlocked": "Bewegung blockiert",
         "noSpell": "Zauber nicht gefunden"
-      }
+      },
+      "maneuverSkipped": "Manöver nicht verfügbar: {names}"
     },
     "Warn": {
       "stale": "Dieser Zugvorschlag gehört zu einem vergangenen Zug.",

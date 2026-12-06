@@ -195,7 +195,9 @@
         "spell": "GM override: spell {spell}",
         "noSpell": "GM override: no spell",
         "noMove": "GM override: no movement",
-        "unmet": "A GM override could not be applied (weapon/spell not usable)"
+        "unmet": "A GM override could not be applied (weapon/spell not usable)",
+        "maneuver": "GM override: maneuver {name} {step}",
+        "maneuverUnmet": "Maneuver {name} cannot be used with {weapon}"
       },
       "Switch": {
         "action": "Switching to {weapon} costs an action",
@@ -239,7 +241,8 @@
         "action": "1 action",
         "free": "free, Quickdraw"
       },
-      "surrender": "Surrenders ({reason})"
+      "surrender": "Surrenders ({reason})",
+      "rangedAttackManeuver": "Ranged attack with {weapon} on {target} ({band}) – {maneuver}"
     },
     "Card": {
       "Round": "Round {round}",
@@ -278,6 +281,13 @@
         "Reset": "Reset",
         "Remove": "Remove action",
         "Stowed": "stowed"
+      },
+      "Maneuver": {
+        "Basic": "Basic maneuver",
+        "Special": "Special maneuver",
+        "Auto": "automatic",
+        "AutoWith": "automatic ({maneuver})",
+        "None": "none"
       }
     },
     "Result": {
@@ -296,7 +306,8 @@
         "targetNotAdjacent": "target not (or no longer) adjacent",
         "moveBlocked": "movement blocked",
         "noSpell": "spell not found"
-      }
+      },
+      "maneuverSkipped": "maneuver not available: {names}"
     },
     "Warn": {
       "stale": "This turn proposal belongs to a past turn.",

@@ -1,6 +1,6 @@
 import {CastingStateAdapter} from "../adapters/casting-state";
 import {SurrenderController} from "./surrender-controller";
-import {Dsa5RollAdapter} from "../adapters/dsa5-roll-adapter";
+import {Dsa5RollAdapter, type ManeuverRequest} from "../adapters/dsa5-roll-adapter";
 import {TokenGeometry} from "../adapters/geometry";
 import {MovementAdapter} from "../adapters/movement-adapter";
 import {FLAGS, MODULE_ID, localize} from "../config";
@@ -97,6 +97,18 @@ export class ActionExecutor {
     return TokenGeometry.adjacent(tokenDoc, targetDoc);
   }
 
+  /** Maneuver requests of an attack (also reads the single `maneuver` of cards planned before 0.5). */
+  static #maneuverRequests(action: Extract<Action, {type: "meleeAttack" | "rangedAttack"}>): ManeuverRequest[] {
+    const legacy = (action as {maneuver?: {name: string; step: number; modifier?: {ref?: {id?: string}}}}).maneuver;
+    if (!action.maneuvers?.length && legacy?.modifier?.ref?.id) return [{itemId: legacy.modifier.ref.id, name: legacy.name, step: legacy.step, variant: 0}];
+    return (action.maneuvers ?? []).map(m => ({itemId: m.itemId, name: m.name, step: m.step, variant: m.variant}));
+  }
+
+  static #attackDetail(outcome: {successLevel?: number; skippedManeuvers?: string[]}): string {
+    const skipped = outcome.skippedManeuvers ?? [];
+    return `SL ${outcome.successLevel}${skipped.length ? ` – ${localize("Result.maneuverSkipped", {names: skipped.join(", ")})}` : ""}`;
+  }
+
   static async #rangedAttack(action: Extract<Action, {type: "rangedAttack"}>, tokenDoc: any, actor: any, secret: boolean): Promise<ActionResult> {
     const state = this.#targetState(action.targetTokenId);
     if (state === "gone") return {action, status: "failed", detail: "Result.Reason.targetGone"};
@@ -104,10 +116,10 @@ export class ActionExecutor {
     const band = RANGE_BAND_MODIFIERS[action.band];
     const extra = [{name: `${game.i18n.localize("distance")}: ${localize(`Action.Band.${action.band}`)}`, value: band.attack, damageBonus: band.damage, selected: true}];
     try {
-      const outcome = await Dsa5RollAdapter.rollAttack(actor, tokenDoc.id, action.weaponId, action.targetTokenId, {secret, extra});
+      const outcome = await Dsa5RollAdapter.rollAttack(actor, tokenDoc.id, action.weaponId, action.targetTokenId, {secret, extra, maneuvers: this.#maneuverRequests(action)});
       if (!outcome.ok) return {action, status: "failed", detail: `Result.Reason.${outcome.reason}`};
       await tokenDoc.setFlag(MODULE_ID, FLAGS.currentTarget, action.targetTokenId);
-      return {action, status: "ok", detail: `SL ${outcome.successLevel}`};
+      return {action, status: "ok", detail: this.#attackDetail(outcome)};
     } catch (error) {
       log.error("Fernkampfangriff fehlgeschlagen", error);
       return {action, status: "failed", detail: String((error as Error)?.message ?? error)};
@@ -223,11 +235,10 @@ export class ActionExecutor {
     if (state === "down" && !this.#allowDowned) return {action, status: "skipped", detail: "Result.Reason.targetDown"};
     if (!this.#isAdjacent(tokenDoc, canvas.scene.tokens.get(action.targetTokenId))) return {action, status: "skipped", detail: "Result.Reason.targetNotAdjacent"};
     try {
-      const extra = action.maneuver ? [action.maneuver.modifier] : [];
-      const outcome = await Dsa5RollAdapter.rollAttack(actor, tokenDoc.id, action.weaponId, action.targetTokenId, {secret, extra});
+      const outcome = await Dsa5RollAdapter.rollAttack(actor, tokenDoc.id, action.weaponId, action.targetTokenId, {secret, maneuvers: this.#maneuverRequests(action)});
       if (!outcome.ok) return {action, status: "failed", detail: `Result.Reason.${outcome.reason}`};
       await tokenDoc.setFlag(MODULE_ID, FLAGS.currentTarget, action.targetTokenId);
-      return {action, status: "ok", detail: `SL ${outcome.successLevel}`};
+      return {action, status: "ok", detail: this.#attackDetail(outcome)};
     } catch (error) {
       log.error("Angriff fehlgeschlagen", error);
       return {action, status: "failed", detail: String((error as Error)?.message ?? error)};

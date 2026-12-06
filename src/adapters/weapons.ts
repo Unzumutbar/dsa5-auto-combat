@@ -64,7 +64,7 @@ export class WeaponsAdapter {
         const prepared = Actordsa5._prepareMeleeWeapon(item.toObject(), combatskills, actor, null, false);
         if (prepared.attack === undefined) continue;
         result.push({
-          itemId: item.id, name: item.name, kind: "melee",
+          itemId: item.id, name: item.name, kind: "melee", combatSkill: String(item.system.combatskill?.value ?? ""),
           at: num(prepared.attack), pa: num(prepared.parry), reach: reachOf(item.system.reach?.value), rangeBands: null,
           ammoLeft: null, loadProgress: 0, loadTime: 0, damage: damageOf(prepared, item),
           isShield: Boolean(game.dsa5.apps.RuleChaos?.isShield?.(prepared)),
@@ -74,7 +74,7 @@ export class WeaponsAdapter {
         const prepared = Actordsa5._prepareRangeWeapon(item.toObject(), ammunition, combatskills, actor, false);
         if (prepared.attack === undefined) continue;
         result.push({
-          itemId: item.id, name: item.name, kind: "ranged",
+          itemId: item.id, name: item.name, kind: "ranged", combatSkill: String(item.system.combatskill?.value ?? ""),
           at: num(prepared.attack), pa: 0, reach: "medium", rangeBands: bandsOf(prepared.calculatedRange ?? item.system.reach?.value),
           ammoLeft: isCreature ? null : this.ammoLeft(item, prepared, ammunition),
           loadProgress: num(item.system.reloadTime?.progress), loadTime: num(prepared.LZ),
@@ -97,7 +97,7 @@ export class WeaponsAdapter {
     const brawl = combatskills.find((s: any) => s?.name === game.i18n.localize("LocalizedIDs.wrestle"));
     if (brawl && !isCreature) {
       result.push({
-        itemId: "weaponless", name: game.i18n.localize("attackWeaponless"), kind: "weaponless",
+        itemId: "weaponless", name: game.i18n.localize("attackWeaponless"), kind: "weaponless", combatSkill: game.i18n.localize("LocalizedIDs.wrestle"),
         at: num(brawl.system?.attack?.value), pa: num(brawl.system?.parry?.value), reach: "short", rangeBands: null,
         ammoLeft: null, loadProgress: 0, loadTime: 0, damage: "1d6", isShield: false, worn: true, twoHanded: false
       });

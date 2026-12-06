@@ -1,5 +1,16 @@
 import {log} from "../log";
+import {parseManeuverEffect} from "../rules/maneuver-effect";
 import {applyBypassModifiers, type Modifier} from "./dsa5-modifiers";
+import {ManeuversAdapter} from "./maneuvers";
+
+export interface ManeuverRequest {
+  itemId: string;
+  name: string;
+  step: number;
+  variant: number;
+}
+
+const sumValues = (values: unknown): number => (Array.isArray(values) ? values.reduce((sum: number, v) => sum + (Number(v) || 0), 0) : 0);
 import {withTemporaryTargets} from "./targets";
 
 export interface OpposeRef {
@@ -156,7 +167,61 @@ export class Dsa5RollAdapter {
     });
   }
 
-  static async rollAttack(actor: any, tokenId: string, weaponId: string, targetTokenId: string, options: {secret: boolean; extra?: Modifier[]}): Promise<RollOutcome> {
+  /**
+   * Turns maneuver choices into the modifiers DSA5's attack dialog would add (Itemdsa5.getSpecAbModifiers):
+   * AT and defense malus multiplied by the step, TP per step (DiceDSA5 multiplies it), plus flat changes
+   * from active effects. Only maneuvers DSA5 itself offers for this weapon (dialog data combatSpecAbs)
+   * are used; others are reported as skipped.
+   */
+  static maneuverModifiers(actor: any, setupData: any, requests: ManeuverRequest[]): {modifiers: Modifier[]; skipped: string[]} {
+    const modifiers: Modifier[] = [];
+    const skipped: string[] = [];
+    const available: any[] = setupData?.dialogOptions?.data?.combatSpecAbs ?? [];
+    for (const request of requests) {
+      const entry = available.find(e => e.id === request.itemId);
+      const item = actor.items.get(request.itemId);
+      if (!entry || !item) {
+        skipped.push(request.name);
+        continue;
+      }
+      const step = Math.min(Math.max(1, Math.round(request.step)), Math.max(1, Number(entry.steps) || 1));
+      let at: string[] = (entry.atbonus ?? ["0"]).map(String);
+      let tp: string[] = (entry.tpbonus ?? ["0"]).map(String);
+      let dm: string[] = (entry.dmmalus ?? ["0"]).map(String);
+      if (request.variant > 0) {
+        const text = String(item.system?.effect?.[`value${request.variant + 1}`] ?? "");
+        const parsed = parseManeuverEffect(text, ManeuversAdapter.keys());
+        at = parsed.at.length ? parsed.at : ["0"];
+        tp = parsed.tp.length ? parsed.tp : ["0"];
+        dm = parsed.dm.length ? parsed.dm : ["0"];
+      }
+      const atText = at.join(",");
+      const multiplier = /^\*/.test(atText);
+      const atValue = atText.includes(",") ? at.reduce((sum, v) => sum + Number(v), 0) : Number(atText.replace(/^\*/, ""));
+      if (!Number.isFinite(atValue)) {
+        skipped.push(request.name);
+        continue;
+      }
+      const flatAt = sumValues(entry["atbonus-flat"]);
+      const flatTp = sumValues(entry["tpbonus-flat"]);
+      const flatDm = sumValues(entry["dmmalus-flat"]);
+      const modifier: Modifier = {
+        name: item.name,
+        value: (multiplier ? atValue : atValue * step) + flatAt,
+        dmmalus: sumValues(dm) * step + flatDm,
+        step,
+        ref: {id: item.id},
+        selected: true,
+        flatValues: {...(flatAt ? {value: flatAt} : {}), ...(flatTp ? {damageBonus: flatTp} : {}), ...(flatDm ? {dmmalus: flatDm} : {})}
+      };
+      if (multiplier) modifier.type = "*";
+      if (tp.some(v => v !== "0" && v !== "")) modifier.damageBonus = tp.join(",") as unknown as number;
+      modifiers.push(modifier);
+    }
+    return {modifiers, skipped};
+  }
+
+  static async rollAttack(actor: any, tokenId: string, weaponId: string, targetTokenId: string, options: {secret: boolean; extra?: Modifier[]; maneuvers?: ManeuverRequest[]}): Promise<RollOutcome & {skippedManeuvers?: string[]}> {
     return withTemporaryTargets([targetTokenId], async () => {
       const rollOptions = {bypass: true, messageMode: this.messageMode(options.secret)};
       let setupData: any;
@@ -168,15 +233,17 @@ export class Dsa5RollAdapter {
         setupData = await actor.setupWeapon(item, "attack", rollOptions, tokenId);
       }
       if (!setupData) return {ok: false, reason: "noAmmo"};
-      const modifiers = applyBypassModifiers(setupData, {extra: options.extra ?? []});
-      log.debug("Angriff", {tokenId, weaponId, targetTokenId, modifiers, opposingWeaponSize: setupData.testData.opposingWeaponSize});
+      const maneuvers = this.maneuverModifiers(actor, setupData, options.maneuvers ?? []);
+      const modifiers = applyBypassModifiers(setupData, {extra: [...(options.extra ?? []), ...maneuvers.modifiers]});
+      log.debug("Angriff", {tokenId, weaponId, targetTokenId, modifiers, skippedManeuvers: maneuvers.skipped, opposingWeaponSize: setupData.testData.opposingWeaponSize});
       const rolled = await actor.basicTest(setupData);
       if (!rolled?.result) return {ok: false, reason: "rollFailed"};
       return {
         ok: true,
         successLevel: Number(rolled.result.successLevel),
         messageId: rolled.result.messageId,
-        modifiers: modifiers.map(m => `${m.name} ${m.value > 0 ? "+" : ""}${m.value}`)
+        modifiers: modifiers.map(m => `${m.name} ${m.value > 0 ? "+" : ""}${m.value}`),
+        skippedManeuvers: maneuvers.skipped
       };
     });
   }

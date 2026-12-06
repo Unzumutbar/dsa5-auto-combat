@@ -1,5 +1,10 @@
 import type {Action, ExplainEntry} from "../types/plan";
-import {romanStep} from "./maneuvers";
+import {romanStep, variantLetter, type PlannedManeuver} from "./maneuvers";
+
+/** "Wuchtschlag II + Klingensturm I (B)" */
+export function maneuversLabel(maneuvers: PlannedManeuver[] | undefined): string {
+  return (maneuvers ?? []).map(m => `${m.name} ${romanStep(m.step)}${m.variant > 0 ? ` (${variantLetter(m.variant)})` : ""}`).join(" + ");
+}
 
 export type NameResolver = (tokenId: string | null) => string;
 
@@ -9,11 +14,14 @@ export function describeAction(action: Action, nameOf: NameResolver): ExplainEnt
     case "move":
       return {key: "Action.move", params: {distance: Math.round(action.distance * 10) / 10, reason: `Action.Reason.${action.reason}`}};
     case "meleeAttack":
-      if (action.maneuver) {
-        return {key: "Action.meleeAttackManeuver", params: {weapon: action.weaponName, target: nameOf(action.targetTokenId), maneuver: `${action.maneuver.name} ${romanStep(action.maneuver.step)}`}};
+      if (action.maneuvers?.length) {
+        return {key: "Action.meleeAttackManeuver", params: {weapon: action.weaponName, target: nameOf(action.targetTokenId), maneuver: maneuversLabel(action.maneuvers)}};
       }
       return {key: "Action.meleeAttack", params: {weapon: action.weaponName, target: nameOf(action.targetTokenId)}};
     case "rangedAttack":
+      if (action.maneuvers?.length) {
+        return {key: "Action.rangedAttackManeuver", params: {weapon: action.weaponName, target: nameOf(action.targetTokenId), band: `Action.Band.${action.band}`, maneuver: maneuversLabel(action.maneuvers)}};
+      }
       return {key: "Action.rangedAttack", params: {weapon: action.weaponName, target: nameOf(action.targetTokenId), band: `Action.Band.${action.band}`}};
     case "reload":
       return {key: "Action.reload", params: {weapon: action.weaponName}};

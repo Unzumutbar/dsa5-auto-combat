@@ -25,6 +25,11 @@ geflüsterte **Vorschau-Karte** im Chat:
 - **Überspringen** verwirft den Vorschlag, der Zug bleibt manuell.
 - **Zug beenden** schaltet zum nächsten Kombattanten.
 - **Weg zeigen/verbergen** blendet die Wegvorschau auf der Karte ein oder aus (siehe unten).
+- **Manöver wählen**: Unter den geplanten Angriffen stehen zwei Auswahlfelder. „Basismanöver“ bietet „automatisch“
+  (das Modul wählt nach erwartetem Schaden), „keines“ und jedes Basismanöver des NSC in jeder Stufe, etwa „Finte II“.
+  „Spezialmanöver“ erscheint, wenn der NSC eines beherrscht, auch mit seinen Varianten, etwa „Klingensturm (B)“. Angeboten
+  wird nur, was zur Kampftechnik der Angriffswaffe passt. Die Wahl gilt für alle Angriffe des Zuges und plant ihn neu,
+  inklusive Erfolgsaussicht. Gewürfelt wird mit genau den Modifikatoren, die auch der DSA5-Angriffsdialog setzen würde.
 - **Plan anpassen** (aufklappbar): Ziel, Waffe und Zauber vorgeben, Bewegung unterdrücken, einzelne Aktionen mit
   „×“ entfernen, „Zurücksetzen“ stellt den Vorschlag wieder her. Jede Änderung plant den Zug neu, sodass Budget,
   Bewegung und Passierschlag-Warnungen konsistent bleiben; der Kopf der Karte zeigt „angepasst“.
@@ -85,9 +90,11 @@ Actor → Token.
 6. Fernkampf: Entfernungsband (nah +2 FK/+1 TP, mittel 0, weit −2/−1), Nachladen, Abstand halten, Schussposition suchen.
 7. Nahkampf: Angriff, wenn angrenzend und **keine Wand dazwischen**; sonst Wegfindung (A*) um Wände und Tokens.
    Bewegung bis GS ist frei, darüber hinaus kostet sie eine Aktion. Die Bewegungsart des Tokens (Gehen, Fliegen,
-   Schwimmen, Kriechen) bestimmt die Geschwindigkeit. **Kampfmanöver** (Wuchtschlag, Finte) werden in der Stufe
-   eingesetzt, die den erwarteten Schaden gegen Verteidigung und Rüstung des Ziels am stärksten erhöht; Finte lohnt
-   sich gegen starke Verteidiger, Wuchtschlag gegen schwere Rüstung. Voraussetzung ist die Sonderfertigkeit.
+   Schwimmen, Kriechen) bestimmt die Geschwindigkeit. **Kampfmanöver**: Automatisch setzt das Modul Basismanöver
+   (Wuchtschlag, Finte, Präziser Schuss/Wurf und andere mit Zahlenwerten) in der Stufe ein, die den erwarteten Schaden
+   gegen Verteidigung und Rüstung des Ziels am stärksten erhöht, auch im Fernkampf. Die Werte stammen aus dem Effekt der
+   Sonderfertigkeit, so wie DSA5 sie liest. Spezialmanöver setzt das Modul nur auf SL-Vorgabe ein, weil viele von
+   ihnen Bedingungen haben, die es nicht prüfen kann.
 8. Kreaturen mit mehreren Aktionen greifen mehrfach an.
 
 ### Passierschläge

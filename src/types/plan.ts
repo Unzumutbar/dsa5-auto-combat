@@ -1,4 +1,4 @@
-import type {ManeuverModifier} from "../rules/maneuvers";
+import type {PlannedManeuver} from "../rules/maneuvers";
 import type {AttackOdds} from "../rules/odds";
 import type {Point} from "./snapshot";
 
@@ -7,8 +7,8 @@ export type MoveReason = "approach" | "flee" | "keepDistance" | "leaveHazard";
 
 export type Action =
   | {type: "move"; waypoints: Point[]; distance: number; reason: MoveReason; costsAction: boolean; action: string; provokes: string[]; hazards: string[]}
-  | {type: "meleeAttack"; weaponId: string; weaponName: string; targetTokenId: string; maneuver?: {name: string; step: number; modifier: ManeuverModifier}; odds?: AttackOdds}
-  | {type: "rangedAttack"; weaponId: string; weaponName: string; targetTokenId: string; band: 0 | 1 | 2; odds?: AttackOdds}
+  | {type: "meleeAttack"; weaponId: string; weaponName: string; targetTokenId: string; maneuvers?: PlannedManeuver[]; odds?: AttackOdds}
+  | {type: "rangedAttack"; weaponId: string; weaponName: string; targetTokenId: string; band: 0 | 1 | 2; maneuvers?: PlannedManeuver[]; odds?: AttackOdds}
   | {type: "reload"; weaponId: string; weaponName: string}
   | {type: "switchWeapon"; weaponId: string; weaponName: string; equipIds: string[]; unequipIds: string[]; costsAction: boolean}
   | {type: "castSpell"; spellId: string; spellName: string; role: SpellRole; targetTokenId: string | null; cost: number; continueCasting: boolean; steps?: number; odds?: {successChance: number}}

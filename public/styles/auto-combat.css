@@ -311,3 +311,48 @@
   font-size: 1.4em;
   color: #8a6d00;
 }
+
+.dsa5-auto-combat-card .dac-maneuver-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem 0.4rem;
+  margin: 0.2rem 0 0.1rem;
+  font-size: 0.85em;
+}
+
+.dsa5-auto-combat-card .dac-maneuver-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.dsa5-auto-combat-card .dac-maneuver-row label:only-child {
+  grid-column: 1 / -1;
+}
+
+.dsa5-auto-combat-card .dac-maneuver-row select {
+  width: 100%;
+  font-size: 1em;
+  height: 1.8em;
+}
+
+/* Dark UI: same card look as DSA5's own chat cards (dsa5.css), otherwise the light text sits on parchment. */
+body.theme-dark .chat-message .message-content .dsa5-auto-combat-card {
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 6px 8px;
+  color: var(--bg-contrast-color);
+}
+
+body.theme-dark .chat-message .message-content .dsa5-auto-combat-card select,
+body.theme-dark .chat-message .message-content .dsa5-auto-combat-card input[type="checkbox"] {
+  color: var(--bg-contrast-color);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-color);
+}
+
+body.theme-dark .chat-message .message-content .dsa5-auto-combat-card select option {
+  color: #222;
+  background: #e8e6e3;
+}

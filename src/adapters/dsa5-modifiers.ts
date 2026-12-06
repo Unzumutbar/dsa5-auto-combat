@@ -3,7 +3,7 @@ export interface Modifier {
   value: number;
   type?: string;
   selected?: boolean;
-  damageBonus?: number;
+  damageBonus?: number | string;
   step?: number;
   ref?: {id: string};
   [key: string]: unknown;

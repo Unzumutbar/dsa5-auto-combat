@@ -34,6 +34,8 @@ export interface WeaponSnapshot {
   worn: boolean;
   /** Needs both hands (DSA5 "(2H)" or wielded two-handed; ranged weapons always). */
   twoHanded: boolean;
+  /** Combat skill name (decides which maneuvers apply); missing for traits. */
+  combatSkill?: string;
 }
 
 export type SpellType = "spell" | "liturgy" | "ritual" | "ceremony";
@@ -58,11 +60,28 @@ export interface SpellSnapshot {
   overrideRole: string | null;
 }
 
+/** One effect variant of a maneuver (DSA5 effect.value / value2 / value3); null = not a plain number. */
+export interface ManeuverVariant {
+  text: string;
+  /** AT change per step. */
+  at: number | null;
+  /** TP change per step. */
+  tp: number | null;
+  /** Defense malus (VM) per step, negative = harder to defend. */
+  dm: number | null;
+}
+
 export interface ManeuverSnapshot {
   itemId: string;
   name: string;
-  kind: "wuchtschlag" | "finte";
+  kind: "wuchtschlag" | "finte" | "other";
   maxStep: number;
+  /** Basismanöver or Spezialmanöver; missing = basic. */
+  category?: "basic" | "special";
+  /** Combat skills (lower case) the maneuver works with; missing or empty = every weapon. */
+  skills?: string[];
+  /** Effect variants A/B/C; missing = defaults by kind. */
+  variants?: ManeuverVariant[];
 }
 
 /** Spell prepared over several turns (token flag). */

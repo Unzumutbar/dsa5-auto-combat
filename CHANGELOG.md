@@ -1,6 +1,15 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.5.0 – 2026-12-06
+
+- **Manöver wählen**: Auf der Vorschau-Karte wählt die Spielleitung Basis- und Spezialmanöver samt Stufe und Variante
+  für die Angriffe des NSC. Angeboten werden alle Kampf-Sonderfertigkeiten, die DSA5 im Angriffsdialog für die Waffe
+  anbietet; gewürfelt wird mit DSA5s eigenen Manöverwerten.
+- **Automatische Manöver** lesen ihre Werte jetzt aus dem Effekt der Sonderfertigkeit und gelten auch für Fernkampf
+  (Präziser Schuss/Wurf). Die Finte rechnet damit korrekt mit −2 VW pro Stufe statt −1.
+- **Behoben**: Der Wuchtschlag-Schadensbonus wurde doppelt mit der Stufe multipliziert (Wuchtschlag II gab +8 statt +4 TP).
+- **Behoben**: Im dunklen DSA5-Design waren Text und Auswahlfelder der Modul-Karten kaum lesbar; sie übernehmen jetzt
+  das Aussehen der DSA5-Karten.
 
 - **Testarena**: `api.setupTestArena()` baut eine komplette Testaufstellung mit Spielerhelden, NPC-Archetypen,
   Gefahrenzone, Kampf und Vorlagen-Szene; neun eigene Token-Bilder unter `icons/tokens/`.

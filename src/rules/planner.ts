@@ -9,7 +9,7 @@ import {provokedByMove} from "./opportunity";
 import {findBestCell, findPath, simplifyPath, type GoalSpec, type PathResult} from "./pathfinding/astar";
 import type {GridGraph} from "./pathfinding/grid-graph";
 import {bandFor, bestRangedWeapon, isLoaded, RANGE_BAND_MODIFIERS, type RangeBand, type RangedChoice} from "./range-bands";
-import {chooseManeuver} from "./maneuvers";
+import {chooseManeuver, maneuverEffect, resolvePick, type ManeuverPick, type PlannedManeuver} from "./maneuvers";
 import {attackOdds, estimateDefense, skillCheckChance} from "./odds";
 import {fleeThreshold} from "./morale";
 import {escapeBlocked, surrenderDecision} from "./surrender";
@@ -55,6 +55,8 @@ interface OffenseContext {
   forceSpell: boolean;
   /** The GM forced a stowed weapon: draw it first. */
   forceWeaponSwitch: boolean;
+  /** GM adjustments (maneuver picks are read per attack). */
+  constraints: PlanConstraints;
 }
 
 function skeleton(snapshot: CombatSnapshot, self: CombatantSnapshot): TurnPlan {
@@ -165,11 +167,43 @@ function approachOnGrid(graph: GridGraph, snapshot: CombatSnapshot, self: Combat
 }
 
 /** Plans shots and reloads for the remaining actions, simulating DSA5's reload progress. */
+/**
+ * Maneuvers for the attacks with one weapon: GM picks from the card win; otherwise the planner picks the
+ * basic maneuver with the best expected damage (special maneuvers only on request).
+ */
+function attackManeuvers(ctx: OffenseContext, weapon: WeaponSnapshot, attack: number, targetDefense: number, avgDamage: number): PlannedManeuver[] {
+  const {constraints, self} = ctx;
+  const result: PlannedManeuver[] = [];
+  const forced = (pick: ManeuverPick, category: "basic" | "special") => {
+    const planned = resolvePick(self.maneuvers, weapon, pick, category);
+    if (planned) {
+      result.push(planned);
+      ctx.plan.explanation.push({key: "Explain.Constraint.maneuver", params: {name: planned.name, step: planned.step}});
+    } else {
+      const name = self.maneuvers.find(m => m.itemId === pick.itemId)?.name ?? pick.itemId;
+      ctx.plan.warnings.push({key: "Explain.Constraint.maneuverUnmet", params: {name, weapon: weapon.name}});
+    }
+  };
+  if (constraints.maneuver === undefined) {
+    const choice = chooseManeuver({at: attack, targetDefense, maneuvers: self.maneuvers, useManeuvers: ctx.settings.useManeuvers, avgDamage, armor: ctx.target.armor, defenseCount: ctx.target.round.defenseCount, weapon});
+    if (choice) {
+      const {kind: _kind, expectedDamage: _expected, ...planned} = choice;
+      result.push(planned);
+      ctx.plan.explanation.push({key: "Explain.Maneuver", params: {name: choice.name, step: choice.step, at: choice.modifier.value}});
+    }
+  } else if (constraints.maneuver) {
+    forced(constraints.maneuver, "basic");
+  }
+  if (constraints.specialManeuver) forced(constraints.specialManeuver, "special");
+  return result;
+}
+
 function shootSequence(ctx: OffenseContext, choice: RangedChoice, band: RangeBand, actions: number): void {
   const weapon = choice.weapon;
   let progress = weapon.loadProgress;
   let ammo = weapon.ammoLeft;
   let shots = 0;
+  let maneuvers: PlannedManeuver[] | null = null;
   for (let i = 0; i < actions; i++) {
     const loaded = weapon.loadTime <= 0 || progress >= weapon.loadTime;
     if (loaded) {
@@ -178,11 +212,14 @@ function shootSequence(ctx: OffenseContext, choice: RangedChoice, band: RangeBan
         break;
       }
       const mods = RANGE_BAND_MODIFIERS[band];
+      const defense = estimateDefense(ctx.target, "ranged");
+      maneuvers ??= attackManeuvers(ctx, weapon, weapon.at + mods.attack, defense, averageDamage(weapon) + mods.damage);
+      const effect = maneuverEffect(maneuvers);
       const odds = attackOdds({
-        attack: weapon.at + mods.attack, defense: estimateDefense(ctx.target, "ranged"), defenseCount: ctx.target.round.defenseCount + shots,
-        avgDamage: averageDamage(weapon), damageBonus: mods.damage, armor: ctx.target.armor
+        attack: weapon.at + mods.attack + effect.at, defense: defense + effect.defense, defenseCount: ctx.target.round.defenseCount + shots,
+        avgDamage: averageDamage(weapon), damageBonus: mods.damage + effect.damage, armor: ctx.target.armor
       });
-      ctx.plan.actions.push({type: "rangedAttack", weaponId: weapon.itemId, weaponName: weapon.name, targetTokenId: ctx.target.tokenId, band, odds});
+      ctx.plan.actions.push({type: "rangedAttack", weaponId: weapon.itemId, weaponName: weapon.name, targetTokenId: ctx.target.tokenId, band, odds, ...(maneuvers.length ? {maneuvers} : {})});
       shots++;
       progress = 0;
       if (ammo !== null) ammo--;
@@ -204,16 +241,15 @@ function meleeSequence(ctx: OffenseContext, melee: WeaponSnapshot, actions: numb
   const targetDefense = estimateDefense(ctx.target, "melee");
   const avgDamage = averageDamage(melee);
   const defenseCount = ctx.target.round.defenseCount;
-  const choice = chooseManeuver({at: melee.at, targetDefense, maneuvers: ctx.self.maneuvers, useManeuvers: ctx.settings.useManeuvers, avgDamage, armor: ctx.target.armor, defenseCount});
-  const maneuver = choice ? {name: choice.name, step: choice.step, modifier: choice.modifier} : undefined;
+  const maneuvers = attackManeuvers(ctx, melee, melee.at, targetDefense, avgDamage);
+  const effect = maneuverEffect(maneuvers);
   for (let i = 0; i < actions; i++) {
     const odds = attackOdds({
-      attack: melee.at + (choice?.modifier.value ?? 0), defense: targetDefense + (choice?.modifier.dmmalus ?? 0), defenseCount: defenseCount + i,
-      avgDamage, damageBonus: choice?.modifier.damageBonus ?? 0, armor: ctx.target.armor
+      attack: melee.at + effect.at, defense: targetDefense + effect.defense, defenseCount: defenseCount + i,
+      avgDamage, damageBonus: effect.damage, armor: ctx.target.armor
     });
-    ctx.plan.actions.push({type: "meleeAttack", weaponId: melee.itemId, weaponName: melee.name, targetTokenId: ctx.target.tokenId, odds, ...(maneuver ? {maneuver} : {})});
+    ctx.plan.actions.push({type: "meleeAttack", weaponId: melee.itemId, weaponName: melee.name, targetTokenId: ctx.target.tokenId, odds, ...(maneuvers.length ? {maneuvers} : {})});
   }
-  if (choice) ctx.plan.explanation.push({key: "Explain.Maneuver", params: {name: choice.name, step: choice.step, at: choice.modifier.value}});
 }
 
 /** Bodyguards return to their protégé when they are neither next to them nor engaged. */
@@ -581,7 +617,7 @@ export function planTurn(snapshot: CombatSnapshot, selfTokenId: string, options:
   if (view.budget.actions <= 0) {
     plan.actions.push({type: "wait", reasonKey: "Explain.Wait.noActions"});
   } else {
-    planOffense({snapshot: view.snapshot, self: view.self, target: view.target, budget: view.budget, settings, graph: hazardGraph, passable: options.passable ?? [], plan, fallbackSpellRangeUnits: options.fallbackSpellRangeUnits ?? 8, forceSpell, forceWeaponSwitch});
+    planOffense({snapshot: view.snapshot, self: view.self, target: view.target, budget: view.budget, settings, graph: hazardGraph, passable: options.passable ?? [], plan, fallbackSpellRangeUnits: options.fallbackSpellRangeUnits ?? 8, forceSpell, forceWeaponSwitch, constraints});
   }
   applyDropActions(plan, constraints.dropActions);
   if (!constraintsMet(plan, constraints) && !plan.warnings.some(w => w.key === "Explain.Constraint.unmet")) plan.warnings.push({key: "Explain.Constraint.unmet"});

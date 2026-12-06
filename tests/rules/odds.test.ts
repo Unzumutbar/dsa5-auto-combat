@@ -43,7 +43,7 @@ describe("attack odds", () => {
 
 describe("maneuvers by expected damage", () => {
   it("picks the Wuchtschlag step with the best expected damage", () => {
-    expect(chooseManeuver({at: 16, targetDefense: 8, maneuvers: [wuchtschlag, finte], useManeuvers: true})).toMatchObject({kind: "wuchtschlag", step: 2, modifier: {value: -4, damageBonus: 4}});
+    expect(chooseManeuver({at: 16, targetDefense: 8, maneuvers: [wuchtschlag, finte], useManeuvers: true})).toMatchObject({kind: "wuchtschlag", step: 2, modifier: {value: -4, damageBonus: 2, step: 2}});
     expect(chooseManeuver({at: 19, targetDefense: 8, maneuvers: [wuchtschlag], useManeuvers: true})!.step).toBe(3);
   });
 
